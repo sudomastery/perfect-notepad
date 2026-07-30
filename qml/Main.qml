@@ -913,8 +913,9 @@ ApplicationWindow {
                             }
 
                             // Bullet lists: typing "---" at the start of a line
-                            // becomes a bullet, Enter continues the list, and
-                            // Enter on an empty bullet ends it.
+                            // becomes a bullet. Numbered lists: typing "1." at
+                            // the start of a line becomes "1. ". Enter continues
+                            // either list, and Enter on an empty item ends it.
                             Keys.onPressed: (event) => {
                                 if (selectedText.length > 0)
                                     return
@@ -933,6 +934,18 @@ ApplicationWindow {
                                     return
                                 }
 
+                                if (event.text === ".") {
+                                    var dpos = cursorPosition
+                                    var dLineStart = text.lastIndexOf("\n", dpos - 1) + 1
+                                    var dBefore = text.substring(dLineStart, dpos)
+                                    if (/^\s*\d+$/.test(dBefore)) {
+                                        insert(dpos, ". ")
+                                        cursorPosition = dpos + 2
+                                        event.accepted = true
+                                    }
+                                    return
+                                }
+
                                 if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                                         && event.modifiers === Qt.NoModifier) {
                                     var p = cursorPosition
@@ -940,15 +953,28 @@ ApplicationWindow {
                                     var le = text.indexOf("\n", p)
                                     if (le < 0)
                                         le = text.length
-                                    var m = text.substring(ls, le).match(/^(\s*)• ?(.*)$/)
-                                    if (!m)
+                                    var line = text.substring(ls, le)
+                                    var bm = line.match(/^(\s*)• ?(.*)$/)
+                                    var nm = !bm ? line.match(/^(\s*)(\d+)\. ?(.*)$/) : null
+                                    if (!bm && !nm)
                                         return
-                                    if (m[2].trim() === "") {
-                                        remove(ls, le)
-                                        cursorPosition = ls
+                                    if (bm) {
+                                        if (bm[2].trim() === "") {
+                                            remove(ls, le)
+                                            cursorPosition = ls
+                                        } else {
+                                            insert(p, "\n" + bm[1] + "• ")
+                                            cursorPosition = p + bm[1].length + 3
+                                        }
                                     } else {
-                                        insert(p, "\n" + m[1] + "• ")
-                                        cursorPosition = p + m[1].length + 3
+                                        if (nm[3].trim() === "") {
+                                            remove(ls, le)
+                                            cursorPosition = ls
+                                        } else {
+                                            var next = (parseInt(nm[2], 10) + 1) + ". "
+                                            insert(p, "\n" + nm[1] + next)
+                                            cursorPosition = p + nm[1].length + 1 + next.length
+                                        }
                                     }
                                     event.accepted = true
                                 }
