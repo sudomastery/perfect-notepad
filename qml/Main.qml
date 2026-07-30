@@ -958,8 +958,19 @@ ApplicationWindow {
                                     var nm = !bm ? line.match(/^(\s*)(\d+)\. ?(.*)$/) : null
                                     if (!bm && !nm)
                                         return
+
+                                    // Only end the list on a *second* empty item in a
+                                    // row, so pressing Enter right after the marker is
+                                    // auto-inserted still advances to the next item.
+                                    var prevLine = ""
+                                    if (ls > 0) {
+                                        var prevLineStart = text.lastIndexOf("\n", ls - 2) + 1
+                                        prevLine = text.substring(prevLineStart, ls - 1)
+                                    }
+
                                     if (bm) {
-                                        if (bm[2].trim() === "") {
+                                        var bulletContinues = /^\s*• ?/.test(prevLine)
+                                        if (bm[2].trim() === "" && bulletContinues) {
                                             remove(ls, le)
                                             cursorPosition = ls
                                         } else {
@@ -967,7 +978,8 @@ ApplicationWindow {
                                             cursorPosition = p + bm[1].length + 3
                                         }
                                     } else {
-                                        if (nm[3].trim() === "") {
+                                        var numberContinues = /^\s*\d+\. ?/.test(prevLine)
+                                        if (nm[3].trim() === "" && numberContinues) {
                                             remove(ls, le)
                                             cursorPosition = ls
                                         } else {
