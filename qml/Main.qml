@@ -284,9 +284,18 @@ ApplicationWindow {
     component StatusSegment: RowLayout {
         id: seg
         property string label: ""
+        // Longest text to keep room for, so the bar stays still as label changes
+        property string reserve: ""
         spacing: 0
+        TextMetrics {
+            id: reserveMetrics
+            font: segLabel.font
+            text: seg.reserve
+        }
         Rectangle { width: 1; height: 14; color: ui.border }
         Label {
+            id: segLabel
+            Layout.minimumWidth: Math.ceil(reserveMetrics.advanceWidth) + leftPadding + rightPadding
             text: seg.label
             color: ui.textMuted
             font.pointSize: root.baseFontSize - 1
@@ -570,8 +579,19 @@ ApplicationWindow {
 
                 TabBar {
                     id: tabBar
+                    // All tabs share one width, whatever their titles say, so
+                    // typing the first line of a note never moves the strip.
+                    // They shrink only when too many are open to fit, and
+                    // past the minimum the strip scrolls.
+                    readonly property int tabCount: Math.max(1, tabsModel.count)
+                    // Leaves room for the + button, the window buttons and a
+                    // bit of empty strip to drag the window by
+                    readonly property real maxStripWidth: Math.max(0, root.width - 220)
+                    readonly property real tabWidth: Math.max(125, Math.min(200,
+                        Math.floor((maxStripWidth + spacing) / tabCount - spacing)))
                     // Size to the tabs so the + button sits right after the last tab
-                    Layout.preferredWidth: Math.min(contentWidth, root.width - 60)
+                    Layout.preferredWidth: Math.min(maxStripWidth,
+                        tabCount * (tabWidth + spacing) - spacing)
                     Layout.fillHeight: true
                     clip: true
                     spacing: 2
@@ -585,7 +605,7 @@ ApplicationWindow {
                         model: tabsModel
                         TabButton {
                             id: tabButton
-                            width: Math.min(220, implicitWidth + 16)
+                            width: tabBar.tabWidth
                             height: 34
 
                             background: Rectangle {
@@ -602,17 +622,18 @@ ApplicationWindow {
 
                             contentItem: RowLayout {
                                 spacing: 6
+                                // Faded rather than hidden, so the title does
+                                // not jump sideways on the first edit
                                 Rectangle {
-                                    Layout.leftMargin: 6
+                                    Layout.leftMargin: 2
                                     width: 6
                                     height: 6
                                     radius: 3
                                     color: ui.accent
-                                    visible: model.modified
+                                    opacity: model.modified ? 1 : 0
                                 }
                                 Label {
                                     Layout.fillWidth: true
-                                    Layout.leftMargin: model.modified ? 0 : 6
                                     text: model.title
                                     color: tabButton.checked ? ui.text : ui.textMuted
                                     elide: Text.ElideRight
@@ -1088,7 +1109,7 @@ ApplicationWindow {
                 elide: Text.ElideRight
             }
 
-            StatusSegment { label: root.statusLineCol }
+            StatusSegment { label: root.statusLineCol; reserve: "Ln 9999, Col 999" }
             StatusSegment { label: Math.round(root.fontSize / (root.baseFontSize + 1) * 100) + "%" }
             StatusSegment { label: root.wordWrap ? "Wrap" : "No wrap" }
             StatusSegment { label: "Unix (LF)" }
