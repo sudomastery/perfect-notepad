@@ -592,6 +592,15 @@ ApplicationWindow {
                     // Size to the tabs so the + button sits right after the last tab
                     Layout.preferredWidth: Math.min(maxStripWidth,
                         tabCount * (tabWidth + spacing) - spacing)
+
+                    // Resizing does not scroll the strip, so bring the active
+                    // tab back into view when the available room changes
+                    function showCurrentTab() {
+                        contentItem.positionViewAtIndex(currentIndex, ListView.Contain)
+                    }
+                    onWidthChanged: Qt.callLater(showCurrentTab)
+                    onTabWidthChanged: Qt.callLater(showCurrentTab)
+
                     Layout.fillHeight: true
                     clip: true
                     spacing: 2
